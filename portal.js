@@ -93,6 +93,7 @@ function selector(parent, label, name, items, change) {
 
 const roundKey = round => round.phase + '/' + round.number;
 const roundName = round => phaseNames[round.phase] + ' · ' + (round.final ? 'Final' : 'Jornada ' + round.number);
+const killzoneNames = { Volkus: 'Volkus', TombWorld: 'Tomb World', Armageddon: 'Armageddon' };
 const roundLink = (round, text) => {
     const link = node('a', text);
     link.href = '#jornadas/' + roundKey(round);
@@ -226,6 +227,14 @@ function matchCard(match, { bracket = false } = {}) {
 
 function showRound(parent, round, player = '', bracket = false) {
     const section = heading(parent, roundName(round), bracket ? 'h3' : 'h2', 'round');
+    if (round.map) {
+        const map = node('p', '', 'round-map');
+        map.append(node('span', 'Killzone: ' + killzoneNames[round.map.killzone]), ' ',
+            node('span', 'Mapa: ' + round.map.number));
+        section.append(map);
+    } else {
+        paragraph(section, 'Mapa pendiente de determinar.', 'quiet');
+    }
     const status = round.branches && !round.matches.length ? 'Sin partidas' :
         round.resultsComplete ? 'Resultados completos' : 'Resultados pendientes';
     paragraph(section, bountyNames[round.bounty] + ' · ' + status, 'quiet');
