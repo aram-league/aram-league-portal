@@ -4,6 +4,10 @@ export const files = [...payloadFiles, 'publication.json'];
 export const manifestVersion = 2;
 export const digestPattern = /^[a-f0-9]{64}$/;
 export const leaguePattern = /^l_[a-f0-9]{32}$/;
+export const missionNames = Object.freeze([
+    'Secure', 'Loot', 'Transmission', 'Align Data Spirits', 'Sacred Ground',
+    'Key Extraction', 'Signal Pulse', 'Unlock Archeotech', 'Sequence Code'
+]);
 
 export function parsePublicationJson(text) {
     const data = JSON.parse(text);
@@ -69,7 +73,7 @@ export function validateManifest(manifest, { allowLegacy = false } = {}) {
         format(digestPattern, manifest.packageId);
         format(/Z$/, manifest.exportedAt);
     }
-    one(legacy ? [1] : [1, 2, 3, 4, 5], manifest.schemaVersion);
+    one(legacy ? [1] : [1, 2, 3, 4, 5, 6], manifest.schemaVersion);
     format(leaguePattern, manifest.leagueId);
     number(manifest.revision, 1);
     number(manifest.calendarRevision);
@@ -93,7 +97,7 @@ export function validateSnapshot(data, manifest, options) {
 
     const playerIds = new Set();
     const withProgress = data.schemaVersion === 3 || data.schemaVersion === 4 ||
-        data.schemaVersion === 5 && Array.isArray(data.players) && Object.hasOwn(data.players[0] ?? {}, 'progress');
+        data.schemaVersion >= 5 && Array.isArray(data.players) && Object.hasOwn(data.players[0] ?? {}, 'progress');
     array(data.players, player => {
         const fields = ['id', 'alias', 'active', 'balance'];
         object(player, withProgress ? [...fields, 'progress'] : fields);
@@ -135,16 +139,22 @@ export function validateSnapshot(data, manifest, options) {
         const fields = ['phase', 'number', 'final', 'bounty', 'resultsComplete', 'dates', 'matches', 'passes'];
         const withBranches = data.schemaVersion >= 2 && round?.phase === 'Playoffs' && Object.hasOwn(round, 'branches');
         const withNonPlaying = data.schemaVersion >= 4 && round?.phase === 'Swiss' && Object.hasOwn(round, 'nonPlaying');
-        const withMap = data.schemaVersion === 5 && round && Object.hasOwn(round, 'map');
+        const withMap = data.schemaVersion >= 5 && round && Object.hasOwn(round, 'map');
+        const withMission = data.schemaVersion >= 6 && round && Object.hasOwn(round, 'mission');
         if (withBranches) fields.push('branches');
         if (withNonPlaying) fields.push('nonPlaying');
         if (withMap) fields.push('map');
+        if (withMission) fields.push('mission');
         object(round, fields);
         if (withMap) {
             object(round.map, ['killzone', 'number']);
             one(['Volkus', 'TombWorld', 'Armageddon'], round.map.killzone);
             number(round.map.number, 1);
             requireValue(round.map.number <= 6);
+        }
+        if (withMission) {
+            number(round.mission, 1);
+            requireValue(round.mission <= missionNames.length);
         }
         phase(round.phase);
         number(round.number, 1);

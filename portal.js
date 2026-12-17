@@ -1,4 +1,4 @@
-import { parsePublicationJson, validateManifest, validateSnapshot } from './contract.mjs';
+import { missionNames, parsePublicationJson, validateManifest, validateSnapshot } from './contract.mjs?v=2';
 
 const view = document.querySelector('#view');
 const status = document.querySelector('#status');
@@ -227,14 +227,17 @@ function matchCard(match, { bracket = false } = {}) {
 
 function showRound(parent, round, player = '', bracket = false) {
     const section = heading(parent, roundName(round), bracket ? 'h3' : 'h2', 'round');
+    const details = node('p', '', round.map || round.mission ? 'round-map' : 'quiet round-map-pending');
     if (round.map) {
-        const map = node('p', '', 'round-map');
-        map.append(node('span', 'Killzone: ' + killzoneNames[round.map.killzone]), ' ',
+        details.append(node('span', 'Killzone: ' + killzoneNames[round.map.killzone]), ' ',
             node('span', 'Mapa: ' + round.map.number));
-        section.append(map);
     } else {
-        paragraph(section, 'Mapa pendiente de determinar.', 'quiet');
+        details.append(node('span', 'Mapa pendiente de determinar.', 'round-info-pending'));
     }
+    details.append(' ', round.mission
+        ? node('span', 'Misión: ' + round.mission + '. ' + missionNames[round.mission - 1])
+        : node('span', 'Misión pendiente de determinar', 'round-info-pending'));
+    section.append(details);
     const status = round.branches && !round.matches.length ? 'Sin partidas' :
         round.resultsComplete ? 'Resultados completos' : 'Resultados pendientes';
     paragraph(section, bountyNames[round.bounty] + ' · ' + status, 'quiet');
@@ -399,9 +402,33 @@ function render() {
 }
 
 async function get(name) {
-    const response = await fetch(new URL(name, import.meta.url), { cache: 'no-store', credentials: 'omit', redirect: 'error' });
+    const url = new URL(name, import.meta.url);
+    url.searchParams.set('verificar', crypto.randomUUID());
+    const response = await fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'error' });
     if (!response.ok) throw new Error('Publicación no disponible');
     return response;
+}
+
+async function refresh() {
+    reload.disabled = true;
+    if (!location.pathname.startsWith('/consulta/')) {
+        try {
+            const html = await (await get('./')).text();
+            const entry = new DOMParser().parseFromString(html, 'text/html').querySelector('script[type="module"][src]');
+            const current = new URL(import.meta.url);
+            const updated = entry && new URL(entry.getAttribute('src'), current);
+            const version = updated?.searchParams.get('v');
+            if (updated?.origin === current.origin && updated.pathname === current.pathname &&
+                version && version !== current.searchParams.get('v')) {
+                const target = new URL(location.href);
+                target.searchParams.set('portal', version);
+                if (target.hash === '#jornadas' && filter.round) target.hash += '/' + filter.round;
+                location.replace(target);
+                return;
+            }
+        } catch { /* Check the data even if the entry document could not be refreshed. */ }
+    }
+    await load();
 }
 
 async function load() {
@@ -443,5 +470,5 @@ document.querySelector('.skip').addEventListener('click', event => {
     event.preventDefault();
     document.querySelector('#contenido').focus();
 });
-reload.addEventListener('click', load);
+reload.addEventListener('click', refresh);
 await load();
