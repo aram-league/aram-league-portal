@@ -1,4 +1,4 @@
-import { missionNames, parsePublicationJson, validateManifest, validateSnapshot } from './contract.mjs?v=2';
+import { missionNames, parsePublicationJson, validateManifest, validateSnapshot } from './contract.mjs?v=3';
 
 const view = document.querySelector('#view');
 const status = document.querySelector('#status');
@@ -151,8 +151,9 @@ function standings() {
     const neutral = !data.swissClosed && !data.standings.some(row => row.playedMatches > 0 || row.tournamentPoints > 0);
     if (neutral) paragraph(section, 'Orden alfabético hasta que haya puntuación.', 'quiet');
     const exact = value => value ? value.denominator === '1' ? value.numerator : value.numerator + '/' + value.denominator : '—';
-    const rows = neutral ? sortedPlayers().map(player => ({ playerId: player.id })) : data.standings;
-    table(section, 'Clasificación suiza', ['Pos.', 'Alias', 'PT', 'PJ', 'PV a favor', 'Máx. Tac Ops', 'PV en contra', 'Saldo ARAM', 'Estado'],
+    const standings = neutral ? sortedPlayers().map(player => ({ playerId: player.id })) : data.standings;
+    const rows = standings.filter(row => players.get(row.playerId).active);
+    table(section, 'Clasificación suiza de participantes activos', ['Pos.', 'Alias', 'PT', 'PJ', 'PV a favor', 'Máx. Tac Ops', 'PV en contra', 'Saldo ARAM', 'Estado'],
         rows.map(row => {
             const player = players.get(row.playerId);
             const provisional = !neutral && row.resolution !== 'Ranked';
