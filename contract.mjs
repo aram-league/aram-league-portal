@@ -148,7 +148,7 @@ export function validateSnapshot(data, manifest, options) {
         object(round, fields);
         if (withMap) {
             object(round.map, ['killzone', 'number']);
-            one(['Volkus', 'TombWorld', 'Armageddon'], round.map.killzone);
+            one(['Volkus', 'TombWorld', 'Armageddon', 'Hivesprawl'], round.map.killzone);
             number(round.map.number, 1);
             requireValue(round.map.number <= 6);
         }

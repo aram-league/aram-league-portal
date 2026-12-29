@@ -93,7 +93,7 @@ function selector(parent, label, name, items, change) {
 
 const roundKey = round => round.phase + '/' + round.number;
 const roundName = round => phaseNames[round.phase] + ' · ' + (round.final ? 'Final' : 'Jornada ' + round.number);
-const killzoneNames = { Volkus: 'Volkus', TombWorld: 'Tomb World', Armageddon: 'Armageddon' };
+const killzoneNames = { Volkus: 'Volkus', TombWorld: 'Tomb World', Armageddon: 'Armageddon', Hivesprawl: 'Hivesprawl' };
 const roundLink = (round, text) => {
     const link = node('a', text);
     link.href = '#jornadas/' + roundKey(round);
